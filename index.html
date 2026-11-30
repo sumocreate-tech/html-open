@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="なんでもビューア">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<title>なんでもビューア</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{
+  --bg:#f6f6f4; --panel:#ffffff; --text:#1d1d1f; --muted:#6e6e73; --line:#e2e2de;
+  --accent:#2f6fde; --accent-ink:#fff; --hover:#efefeb; --sel:#e2ebfb; --code:#fafaf8;
+  --shadow:0 8px 30px rgba(0,0,0,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1c1c1e; --panel:#232325; --text:#ececee; --muted:#9a9aa0; --line:#38383b;
+    --accent:#6aa0ff; --accent-ink:#0d1b33; --hover:#2d2d30; --sel:#24364f; --code:#1f1f21;
+    --shadow:0 8px 30px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  background:var(--bg); color:var(--text); display:flex; flex-direction:column;
+  height:100vh; height:100dvh; -webkit-text-size-adjust:100%; overflow:hidden;
+}
+button{font:inherit;color:inherit}
+.btn{
+  appearance:none; border:1px solid var(--line); background:var(--panel); border-radius:8px;
+  padding:6px 11px; min-height:34px; cursor:pointer; white-space:nowrap; font-size:14px;
+  display:inline-flex; align-items:center; gap:5px; -webkit-tap-highlight-color:transparent;
+}
+.btn:active{background:var(--hover)}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.btn.icon{padding:6px 9px; min-width:34px; justify-content:center}
+.btn:disabled{opacity:.35}
+.btn.on{background:var(--sel); border-color:var(--accent)}
+
+header{
+  display:flex; align-items:center; gap:8px; padding:8px 10px;
+  padding-top:max(8px, env(safe-area-inset-top));
+  padding-left:max(10px, env(safe-area-inset-left)); padding-right:max(10px, env(safe-area-inset-right));
+  border-bottom:1px solid var(--line); background:var(--panel); flex-shrink:0;
+}
+header .title{flex:1; min-width:0; font-weight:600; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+header .title small{font-weight:400; color:var(--muted); margin-left:6px}
+
+main{flex:1; display:flex; min-height:0; position:relative}
+
+#sidebar{
+  width:290px; flex-shrink:0; border-right:1px solid var(--line); background:var(--panel);
+  display:none; flex-direction:column; min-height:0;
+}
+body.side-open #sidebar{display:flex}
+#scrim{display:none}
+@media (max-width:760px){
+  body.side-open #sidebar{position:absolute; top:0; bottom:0; left:0; z-index:30; width:min(86vw,330px); box-shadow:var(--shadow)}
+  body.side-open #scrim{display:block; position:absolute; inset:0; z-index:29; background:rgba(0,0,0,.25)}
+}
+.side-search{padding:8px; border-bottom:1px solid var(--line)}
+.side-search input{
+  width:100%; font-size:16px; padding:7px 10px; border-radius:8px; border:1px solid var(--line);
+  background:var(--bg); color:var(--text); outline:none;
+}
+#tree{flex:1; overflow:auto; padding:4px 0 12px; -webkit-overflow-scrolling:touch; font-size:14px}
+.side-foot{display:flex; align-items:center; gap:8px; padding:8px; border-top:1px solid var(--line); font-size:13px; color:var(--muted)}
+.side-foot span{flex:1}
+#tree details>summary{list-style:none}
+#tree details>summary::-webkit-details-marker{display:none}
+.row{
+  display:flex; align-items:center; gap:6px; padding:6px 10px; cursor:pointer; user-select:none;
+  -webkit-user-select:none; white-space:nowrap; border-radius:6px; margin:0 4px;
+}
+.row:hover{background:var(--hover)}
+.row.active{background:var(--sel)}
+.row .ic{width:18px; text-align:center; flex-shrink:0; font-size:13px}
+.row .nm{overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0}
+.row .sub{color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis}
+.row .tw{width:12px; color:var(--muted); font-size:10px; transition:transform .15s; flex-shrink:0}
+details[open]>summary .tw{transform:rotate(90deg)}
+.empty-note{padding:16px; color:var(--muted); font-size:13px; line-height:1.6}
+
+#viewer{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--bg)}
+#vbar{
+  display:none; align-items:center; gap:6px; padding:6px 10px; border-bottom:1px solid var(--line);
+  background:var(--panel); flex-shrink:0; overflow-x:auto; -webkit-overflow-scrolling:touch;
+}
+body.has-file #vbar{display:flex}
+#vinfo{flex:1; min-width:120px; font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#vactions{display:flex; gap:6px; flex-shrink:0}
+#vbody{flex:1; min-height:0; overflow:auto; position:relative; -webkit-overflow-scrolling:touch}
+#vbody.noscroll{overflow:hidden}
+
+body.fs header, body.fs #vbar, body.fs #sidebar, body.fs #scrim{display:none !important}
+#fsExit{display:none; position:fixed; top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right)); z-index:50; opacity:.7; box-shadow:var(--shadow)}
+body.fs #fsExit{display:inline-flex}
+
+/* ようこそ画面 */
+.welcome{max-width:620px; margin:0 auto; padding:40px 22px 60px; line-height:1.7}
+.welcome h1{font-size:24px; margin:0 0 6px}
+.welcome p{color:var(--muted); margin:6px 0}
+.drop{
+  margin:22px 0; border:2px dashed var(--line); border-radius:14px; padding:26px 16px; text-align:center;
+  background:var(--panel);
+}
+.drop .btns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px}
+.drop .btn{font-size:16px; padding:10px 18px; min-height:44px}
+body.dragging .drop, body.dragging #vbody{outline:3px solid var(--accent); outline-offset:-6px}
+.hint{font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; color:var(--muted)}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:14px}
+.chip{font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--muted)}
+
+/* 各ビューア */
+.frame{display:block; width:100%; height:100%; border:0; background:#fff}
+.center-msg{padding:40px 24px; text-align:center; color:var(--muted); line-height:1.8}
+.center-msg .big{font-size:40px}
+.center-msg .btn{margin:6px}
+pre.code{
+  margin:0; padding:14px 16px; font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  background:var(--code); min-height:100%; tab-size:4; -moz-tab-size:4;
+}
+pre.code code{background:transparent !important; padding:0 !important; font:inherit}
+pre.code.wrap{white-space:pre-wrap; word-break:break-all}
+.imgwrap{min-height:100%; display:flex; align-items:center; justify-content:center; padding:12px;
+  background-image:linear-gradient(45deg,rgba(128,128,128,.12) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.12) 75%),linear-gradient(45deg,rgba(128,128,128,.12) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.12) 75%);
+  background-size:20px 20px; background-position:0 0,10px 10px}
+.imgwrap img{max-width:100%; max-height:calc(100% - 4px); object-fit:contain; cursor:zoom-in}
+.imgwrap.actual{display:block; overflow:auto}
+.imgwrap.actual img{max-width:none; max-height:none; cursor:zoom-out}
+.media{min-height:100%; display:flex; align-items:center; justify-content:center; padding:16px; background:#000}
+.media video{max-width:100%; max-height:100%}
+.media.audio{background:var(--bg); flex-direction:column; gap:16px}
+.media audio{width:min(520px,100%)}
+.pdf{padding:10px 0 30px; display:flex; flex-direction:column; align-items:center; gap:10px}
+.pdf .pg{background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.18); position:relative}
+.pdf .pg canvas{display:block; width:100%; height:100%}
+.pdf .pg .no{position:absolute; bottom:-18px; right:0; font-size:11px; color:var(--muted)}
+.sheet-tabs{position:sticky; top:0; z-index:3; display:flex; gap:4px; padding:6px 8px; background:var(--panel); border-bottom:1px solid var(--line); overflow-x:auto}
+.sheet-tabs .btn{font-size:13px; min-height:30px; padding:4px 10px}
+.sheet-note{font-size:12px; color:var(--muted); padding:6px 10px}
+.sheet-host{padding:0 0 30px}
+.sheet-host table{border-collapse:collapse; font-size:13px; background:var(--panel)}
+.sheet-host td,.sheet-host th{border:1px solid var(--line); padding:4px 8px; white-space:nowrap; max-width:420px; overflow:hidden; text-overflow:ellipsis; vertical-align:top}
+.sheet-host tr:first-child td{background:var(--hover); font-weight:600; position:sticky; top:0; z-index:1}
+.with-tabs .sheet-host tr:first-child td{top:43px}
+.docx-host{background:#e8e8e6; min-height:100%}
+.docx-host .docx-wrapper{background:#e8e8e6 !important; padding:16px !important}
+.pptx{padding:16px; display:grid; gap:14px; max-width:900px; margin:0 auto}
+.slide{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px}
+.slide h3{margin:0 0 8px; font-size:13px; color:var(--muted); font-weight:600}
+.slide p{margin:4px 0; line-height:1.6}
+.slide .imgs{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.slide .imgs img{max-height:160px; max-width:100%; border-radius:6px; border:1px solid var(--line); background:#fff}
+.notice{margin:12px 16px 0; padding:8px 12px; font-size:12px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.epub-host{position:absolute; inset:0; background:#fff}
+.font-prev{padding:20px; line-height:1.4}
+.font-prev div{margin:0 0 14px; overflow-wrap:anywhere}
+.font-prev small{display:block; color:var(--muted); font-family:-apple-system,sans-serif; font-size:11px}
+select.btn{padding-right:24px; max-width:220px}
+
+#toast{
+  position:fixed; left:50%; bottom:max(20px, env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+  background:rgba(30,30,32,.92); color:#fff; padding:10px 16px; border-radius:10px; font-size:14px;
+  opacity:0; pointer-events:none; transition:all .2s; z-index:60; max-width:90vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn icon" id="toggleSide" title="ファイル一覧" aria-label="ファイル一覧">☰</button>
+  <div class="title" id="title">なんでもビューア</div>
+  <button class="btn" id="btnFiles">📄 ファイル</button>
+  <button class="btn" id="btnFolder">📁 フォルダ</button>
+</header>
+
+<main>
+  <aside id="sidebar">
+    <div class="side-search"><input id="search" type="search" placeholder="ファイル名で絞り込み" autocomplete="off" autocorrect="off" autocapitalize="off"></div>
+    <div id="tree"></div>
+    <div class="side-foot"><span id="count">0 件</span><button class="btn" id="btnClear">クリア</button></div>
+  </aside>
+  <div id="scrim"></div>
+  <section id="viewer">
+    <div id="vbar">
+      <div id="vinfo"></div>
+      <div id="vactions"></div>
+    </div>
+    <div id="vbody"></div>
+  </section>
+</main>
+
+<button class="btn" id="fsExit">✕ 全画面を終了</button>
+<div id="toast"></div>
+<input type="file" id="pickFiles" multiple>
+<input type="file" id="pickFolder" webkitdirectory directory multiple>
+
+<script>
+'use strict';
+/* ============================================================
+   なんでもビューア
+   - ファイルは端末内だけで読み込む（外部に送信しない）
+   - HTMLは Service Worker 経由で表示して、同じフォルダのCSS・画像・JSも読めるようにする
+   ============================================================ */
+
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null) el.append(kid);
+  return el;
+};
+
+const LIBS = {
+  marked: 'https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js',
+  hljs:   'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js',
+  xlsx:   'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  jszip:  'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  docx:   'https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js',
+  epub:   'https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js',
+  pdfjs:  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+};
+const PDF_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const HLJS_CSS_LIGHT = 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css';
+const VFS_CACHE = 'vfs-files';
+
+const libPromises = {};
+function loadLib(name) {
+  if (!libPromises[name]) {
+    libPromises[name] = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = LIBS[name];
+      s.onload = resolve;
+      s.onerror = () => { delete libPromises[name]; reject(new Error('ライブラリを読み込めませんでした（ネット接続を確認してね）')); };
+      document.head.appendChild(s);
+    });
+  }
+  return libPromises[name];
+}
+
+/* ---------- 状態 ---------- */
+const state = {
+  files: new Map(),        // パス -> Blob/File
+  current: null,
+  sid: Math.random().toString(36).slice(2, 10),
+  stored: new Set(),       // Service Worker 用キャッシュに入れたパス
+  vfsBase: null,
+  sw: false,
+  openDirs: new Set(),
+  cleanup: [],
+};
+
+/* ---------- Service Worker ---------- */
+const swReady = (async () => {
+  if (!('serviceWorker' in navigator) || !window.caches || !window.isSecureContext) return;
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js');
+    await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000)),
+    ]);
+    await caches.delete(VFS_CACHE);
+    state.vfsBase = new URL('vfs/' + state.sid + '/', reg.scope);
+    state.sw = true;
+  } catch (e) {
+    console.warn('Service Worker 無効:', e);
+  }
+})();
+
+const canonical = (p) => p.split('/').map(encodeURIComponent).join('/');
+const vfsUrl = (p) => new URL(canonical(p), state.vfsBase).href;
+
+let vfsJob = null;
+async function ensureVfs() {
+  await swReady;
+  if (!state.sw) return false;
+  if (vfsJob) return vfsJob;
+  vfsJob = (async () => {
+    const cache = await caches.open(VFS_CACHE);
+    const todo = [...state.files.keys()].filter(p => !state.stored.has(p));
+    const showProgress = todo.length > 40;
+    for (let i = 0; i < todo.length; i += 16) {
+      await Promise.all(todo.slice(i, i + 16).map(async (p) => {
+        await cache.put(vfsUrl(p), new Response(state.files.get(p), {
+          headers: { 'Content-Type': mimeOf(p), 'Cache-Control': 'no-store' },
+        }));
+        state.stored.add(p);
+      }));
+      if (showProgress) toast(`準備中… ${Math.min(i + 16, todo.length)} / ${todo.length}`, 60000);
+    }
+    if (showProgress) toast('準備完了', 1200);
+    return true;
+  })();
+  try { return await vfsJob; } finally { vfsJob = null; }
+}
+async function putVfs(path, body, mime) {
+  const cache = await caches.open(VFS_CACHE);
+  await cache.put(vfsUrl(path), new Response(body, { headers: { 'Content-Type': mime, 'Cache-Control': 'no-store' } }));
+}
+function pathFromVfsUrl(href) {
+  if (!state.vfsBase) return null;
+  try {
+    const u = new URL(href);
+    if (!u.href.startsWith(state.vfsBase.href)) return null;
+    let rest = u.pathname.slice(state.vfsBase.pathname.length);
+    rest = rest.split('/').map(s => { try { return decodeURIComponent(s); } catch (_) { return s; } }).join('/');
+    if (rest === '' || rest.endsWith('/')) rest += 'index.html';
+    return rest;
+  } catch (_) { return null; }
+}
+
+/* ---------- 種類の判定 ---------- */
+const EXT = {
+  html:  'html htm xhtml shtml',
+  md:    'md markdown mdown mkd mdx',
+  image: 'png jpg jpeg jfif gif webp avif bmp ico svg heic heif tif tiff',
+  video: 'mp4 m4v mov webm ogv',
+  audio: 'mp3 m4a aac wav ogg oga flac opus aif aiff caf',
+  pdf:   'pdf',
+  sheet: 'csv tsv xlsx xlsm xlsb xls ods numbers',
+  docx:  'docx docm dotx',
+  pptx:  'pptx pptm ppsx potx',
+  epub:  'epub',
+  zip:   'zip',
+  font:  'ttf otf woff woff2',
+  json:  'json geojson webmanifest map',
+  legacy:'doc ppt pages key rtfd',
+  text:  'txt text log js mjs cjs ts tsx jsx css scss sass less styl yaml yml toml ini cfg conf env xml plist xsl svgz ' +
+         'py rb php java kt kts swift c h cpp hpp cc cxx m mm cs go rs dart lua pl pm r jl scala clj ex exs erl hs ' +
+         'sh bash zsh fish bat cmd ps1 sql graphql gql vue svelte astro hbs ejs pug jsonc json5 ipynb ' +
+         'gitignore gitattributes editorconfig dockerfile makefile gradle properties lock srt vtt ass lrc cue tex bib rtf ' +
+         'diff patch csproj sln vb vbs asm s nfo me readme license htaccess npmrc prettierrc eslintrc babelrc',
+};
+const EXT_KIND = {};
+for (const [kind, list] of Object.entries(EXT)) for (const e of list.split(' ')) EXT_KIND[e] = kind;
+
+const extOf = (p) => {
+  const name = p.split('/').pop().toLowerCase();
+  if (!name.includes('.')) return name; // Makefile, Dockerfile, LICENSE など
+  return name.split('.').pop();
+};
+const kindOf = (p) => EXT_KIND[extOf(p)] || 'unknown';
+
+const MIME = {
+  html:'text/html', htm:'text/html', xhtml:'application/xhtml+xml', shtml:'text/html',
+  css:'text/css', js:'text/javascript', mjs:'text/javascript', cjs:'text/javascript',
+  json:'application/json', map:'application/json', webmanifest:'application/manifest+json', geojson:'application/json',
+  xml:'text/xml', svg:'image/svg+xml', wasm:'application/wasm',
+  png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', jfif:'image/jpeg', gif:'image/gif', webp:'image/webp',
+  avif:'image/avif', bmp:'image/bmp', ico:'image/x-icon', heic:'image/heic', heif:'image/heif', tif:'image/tiff', tiff:'image/tiff',
+  mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime', webm:'video/webm', ogv:'video/ogg',
+  mp3:'audio/mpeg', m4a:'audio/mp4', aac:'audio/aac', wav:'audio/wav', ogg:'audio/ogg', oga:'audio/ogg',
+  flac:'audio/flac', opus:'audio/ogg', caf:'audio/x-caf',
+  pdf:'application/pdf', ttf:'font/ttf', otf:'font/otf', woff:'font/woff', woff2:'font/woff2',
+  txt:'text/plain; charset=utf-8', md:'text/plain; charset=utf-8', markdown:'text/plain; charset=utf-8',
+  csv:'text/plain; charset=utf-8', tsv:'text/plain; charset=utf-8', vtt:'text/vtt',
+};
+const mimeOf = (p) => MIME[extOf(p)] || 'application/octet-stream';
+
+const ICON = { html:'🌐', md:'📝', image:'🖼️', video:'🎬', audio:'🎵', pdf:'📕', sheet:'📊', docx:'📘', pptx:'📙',
+  epub:'📚', zip:'🗜️', font:'🔤', json:'🧾', text:'📄', legacy:'📄', unknown:'📦' };
+
+/* ---------- 便利関数 ---------- */
+let toastTimer;
+function toast(msg, ms = 2200) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+const fmtSize = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' :
+  n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' });
+const isNarrow = () => window.matchMedia('(max-width:760px)').matches;
+const dirOf = (p) => p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
+const baseName = (p) => p.split('/').pop();
+
+function decodeText(buf) {
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return new TextDecoder('utf-8').decode(u8.subarray(3));
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8.subarray(2));
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8.subarray(2));
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (_) {}
+  try { return new TextDecoder('shift_jis').decode(u8); } catch (_) {}
+  return new TextDecoder('utf-8').decode(u8);
+}
+async function readText(blob) { return decodeText(await blob.arrayBuffer()); }
+async function looksLikeText(blob) {
+  const u8 = new Uint8Array(await blob.slice(0, 8192).arrayBuffer());
+  if ((u8[0] === 0xFF && u8[1] === 0xFE) || (u8[0] === 0xFE && u8[1] === 0xFF)) return true;
+  let ctrl = 0;
+  for (const b of u8) {
+    if (b === 0) return false;
+    if (b < 9 || (b > 13 && b < 32)) ctrl++;
+  }
+  return u8.length === 0 || ctrl / u8.length < 0.02;
+}
+function blobUrl(blob, type) {
+  const url = URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
+  state.cleanup.push(() => URL.revokeObjectURL(url));
+  return url;
+}
+function decodeZipName(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (_) {}
+  try { return new TextDecoder('shift_jis').decode(bytes); } catch (_) {}
+  return new TextDecoder('utf-8').decode(bytes);
+}
+const ignorePath = (p) => /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|desktop\.ini)(\/|$)/i.test(p) || /(^|\/)\._/.test(p);
+
+/* ---------- ファイルの追加 ---------- */
+function setFile(path, blob) {
+  path = path.replace(/^\.?\/+/, '');
+  if (!path || ignorePath(path)) return null;
+  state.files.set(path, blob);
+  state.stored.delete(path);
+  return path;
+}
+
+async function expandZip(zipPath, blob) {
+  await loadLib('jszip');
+  const zip = await JSZip.loadAsync(blob, { decodeFileName: decodeZipName });
+  let base = zipPath.replace(/\.zip$/i, '');
+  const zipName = baseName(base);
+  const taken = (b) => [...state.files.keys()].some(k => k.startsWith(b + '/'));
+  if (taken(base)) { let n = 2; while (taken(`${base} (${n})`)) n++; base = `${base} (${n})`; }
+
+  const entries = [];
+  zip.forEach((rel, entry) => { if (!entry.dir && !ignorePath(rel)) entries.push([rel, entry]); });
+  // ZIPの中身が「同じ名前のフォルダ1つ」だけなら二重にしない
+  const tops = new Set(entries.map(([rel]) => rel.split('/')[0]));
+  const strip = tops.size === 1 && entries.every(([rel]) => rel.includes('/')) && [...tops][0] === zipName;
+  const added = [];
+  for (const [rel, entry] of entries) {
+    const inner = strip ? rel.slice(rel.indexOf('/') + 1) : rel;
+    const data = await entry.async('blob');
+    const p = setFile(base + '/' + inner, data);
+    if (p) added.push(p);
+  }
+  state.openDirs.add(base);
+  return added;
+}
+
+async function addFiles(list, { expandZips = true } = {}) {
+  const added = [];
+  for (const { path, file } of list) {
+    if (expandZips && /\.zip$/i.test(path)) {
+      try { added.push(...await expandZip(baseName(path), file)); }
+      catch (e) { toast('ZIPを開けませんでした：' + e.message); }
+      continue;
+    }
+    const p = setFile(path, file);
+    if (p) added.push(p);
+  }
+  if (!added.length) { toast('表示できるファイルがありませんでした'); return; }
+
+  // 最上位のフォルダは開いた状態にする
+  for (const p of added) if (p.includes('/')) state.openDirs.add(p.split('/')[0]);
+  renderTree();
+  afterAdd(added);
+}
+
+function afterAdd(added) {
+  if (added.length === 1) return openFile(added[0]);
+  // 一番浅い index.html を自動で開く
+  const idx = added.filter(p => /(^|\/)index\.html?$/i.test(p)).sort((a, b) => a.split('/').length - b.split('/').length)[0];
+  if (idx) { openFile(idx); if (!isNarrow()) setSide(true); return; }
+  setSide(true);
+  if (!state.current) showMessage('📂', `${added.length} 件のファイルを読み込みました`, '一覧から開きたいファイルを選んでね。');
+}
+
+$('#pickFiles').addEventListener('change', (e) => {
+  const list = [...e.target.files].map(f => ({ path: f.name, file: f }));
+  e.target.value = '';
+  addFiles(list);
+});
+$('#pickFolder').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length) return;
+  const hasRel = files.some(f => f.webkitRelativePath);
+  if (!hasRel && files.length >= 1) toast('このiPadではフォルダ選択に未対応みたい。ZIPにして「ファイル」から開いてね', 5000);
+  addFiles(files.map(f => ({ path: f.webkitRelativePath || f.name, file: f })), { expandZips: false });
+});
+$('#btnFiles').onclick = () => $('#pickFiles').click();
+$('#btnFolder').onclick = () => $('#pickFolder').click();
+
+// ドラッグ＆ドロップ（フォルダも可）
+let dragDepth = 0;
+document.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  document.body.classList.remove('dragging');
+  const items = [...(e.dataTransfer.items || [])];
+  const entries = items.map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.length) {
+    return addFiles([...e.dataTransfer.files].map(f => ({ path: f.name, file: f })));
+  }
+  const out = [];
+  const readAll = (reader) => new Promise((res, rej) => {
+    const all = [];
+    const step = () => reader.readEntries(batch => { if (!batch.length) res(all); else { all.push(...batch); step(); } }, rej);
+    step();
+  });
+  async function walk(entry, prefix) {
+    if (entry.isFile) {
+      const file = await new Promise((res, rej) => entry.file(res, rej));
+      out.push({ path: prefix + entry.name, file });
+    } else if (entry.isDirectory) {
+      for (const child of await readAll(entry.createReader())) await walk(child, prefix + entry.name + '/');
+    }
+  }
+  for (const en of entries) await walk(en, '');
+  const onlyFiles = entries.every(en => en.isFile);
+  addFiles(out, { expandZips: onlyFiles });
+});
+
+/* ---------- サイドバー ---------- */
+function setSide(open) { document.body.classList.toggle('side-open', open); }
+$('#toggleSide').onclick = () => setSide(!document.body.classList.contains('side-open'));
+$('#scrim').onclick = () => setSide(false);
+$('#search').addEventListener('input', renderTree);
+$('#btnClear').onclick = async () => {
+  if (!state.files.size) return;
+  if (!confirm('読み込んだファイルを一覧から消しますか？（元のファイルは消えません）')) return;
+  cleanupViewer();
+  state.files.clear(); state.stored.clear(); state.openDirs.clear(); state.current = null;
+  if (state.sw) await caches.delete(VFS_CACHE);
+  renderTree();
+  showWelcome();
+};
+
+function buildTree() {
+  const root = { dirs: new Map(), files: [], path: '' };
+  for (const p of state.files.keys()) {
+    const parts = p.split('/');
+    let node = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!node.dirs.has(parts[i])) node.dirs.set(parts[i], { dirs: new Map(), files: [], path: parts.slice(0, i + 1).join('/') });
+      node = node.dirs.get(parts[i]);
+    }
+    node.files.push(p);
+  }
+  return root;
+}
+function fileRow(p, showDir) {
+  const row = h('div', { class: 'row' + (p === state.current ? ' active' : ''), 'data-path': p, onclick: () => openFile(p) },
+    h('span', { class: 'ic', text: ICON[kindOf(p)] }),
+    h('span', { class: 'nm', text: baseName(p) }));
+  if (showDir && dirOf(p)) row.append(h('span', { class: 'sub', text: dirOf(p).slice(0, -1) }));
+  return row;
+}
+function renderNode(node, depth) {
+  const frag = document.createDocumentFragment();
+  const pad = (d) => `padding-left:${10 + d * 14}px`;
+  [...node.dirs.entries()].sort((a, b) => collator.compare(a[0], b[0])).forEach(([name, child]) => {
+    const det = h('details');
+    det.open = state.openDirs.has(child.path);
+    const sum = h('summary', { class: 'row', style: pad(depth) },
+      h('span', { class: 'tw', text: '▶' }), h('span', { class: 'ic', text: '📁' }), h('span', { class: 'nm', text: name }));
+    det.append(sum);
+    det.addEventListener('toggle', () => {
+      if (det.open) { state.openDirs.add(child.path); if (!det.dataset.built) { det.append(renderNode(child, depth + 1)); det.dataset.built = 1; } }
+      else state.openDirs.delete(child.path);
+    });
+    if (det.open) { det.append(renderNode(child, depth + 1)); det.dataset.built = 1; }
+    frag.append(det);
+  });
+  node.files.sort((a, b) => collator.compare(baseName(a), baseName(b))).forEach(p => {
+    const r = fileRow(p, false);
+    r.style.cssText = pad(depth) + ';padding-left:' + (10 + depth * 14 + 18) + 'px';
+    frag.append(r);
+  });
+  return frag;
+}
+function renderTree() {
+  const el = $('#tree');
+  el.textContent = '';
+  $('#count').textContent = state.files.size + ' 件';
+  if (!state.files.size) {
+    el.append(h('div', { class: 'empty-note', text: 'まだファイルがありません。上の「ファイル」か「フォルダ」から選んでね。' }));
+    return;
+  }
+  const q = $('#search').value.trim().toLowerCase();
+  if (q) {
+    const hits = [...state.files.keys()].filter(p => p.toLowerCase().includes(q)).sort(collator.compare);
+    if (!hits.length) el.append(h('div', { class: 'empty-note', text: '見つかりませんでした' }));
+    hits.slice(0, 500).forEach(p => el.append(fileRow(p, true)));
+    return;
+  }
+  el.append(renderNode(buildTree(), 0));
+}
+function markActive() {
+  document.querySelectorAll('#tree .row.active').forEach(r => r.classList.remove('active'));
+  if (!state.current) return;
+  // 親フォルダを開いてから選択状態にする
+  const parts = state.current.split('/');
+  let changed = false;
+  for (let i = 1; i < parts.length; i++) {
+    const d = parts.slice(0, i).join('/');
+    if (!state.openDirs.has(d)) { state.openDirs.add(d); changed = true; }
+  }
+  if (changed) renderTree();
+  const row = [...document.querySelectorAll('#tree .row[data-path]')].find(r => r.dataset.path === state.current);
+  if (row) { row.classList.add('active'); row.scrollIntoView({ block: 'nearest' }); }
+}
+
+/* ---------- ビューア共通 ---------- */
+const vbody = $('#vbody');
+function cleanupViewer() {
+  for (const fn of state.cleanup.splice(0)) { try { fn(); } catch (_) {} }
+  vbody.textContent = '';
+  vbody.className = '';
+  $('#vactions').textContent = '';
+}
+function action(label, onClick, title) {
+  const b = h('button', { class: 'btn' + (label.length <= 2 ? ' icon' : ''), title: title || label, 'aria-label': title || label, onclick: onClick, text: label });
+  $('#vactions').append(b);
+  return b;
+}
+function setInfo(path, extra = '') {
+  const f = state.files.get(path);
+  $('#title').innerHTML = esc(baseName(path)) + (f ? `<small>${fmtSize(f.size)}</small>` : '');
+  $('#vinfo').textContent = (dirOf(path) || '/') + (extra ? '　' + extra : '');
+  document.title = baseName(path) + ' - なんでもビューア';
+}
+function showMessage(icon, title, sub, ...buttons) {
+  vbody.textContent = '';
+  vbody.append(h('div', { class: 'center-msg' },
+    h('div', { class: 'big', text: icon }), h('div', { style: 'font-weight:600;color:var(--text)', text: title }),
+    sub ? h('div', { text: sub }) : null, buttons.length ? h('div', { style: 'margin-top:10px' }, buttons) : null));
+}
+function siblings(path) {
+  const d = dirOf(path);
+  return [...state.files.keys()].filter(p => dirOf(p) === d).sort((a, b) => collator.compare(baseName(a), baseName(b)));
+}
+function stepFile(delta) {
+  if (!state.current) return;
+  const list = siblings(state.current);
+  const i = list.indexOf(state.current);
+  const next = list[i + delta];
+  if (next) openFile(next); else toast(delta > 0 ? 'このフォルダの最後のファイルです' : 'このフォルダの最初のファイルです', 1200);
+}
+function commonActions(path, { asText = true } = {}) {
+  action('‹', () => stepFile(-1), '前のファイル');
+  action('›', () => stepFile(1), '次のファイル');
+  if (asText) action('テキスト', () => openFile(path, { as: 'text' }), 'テキストとして表示');
+  action('⛶', toggleFs, '全画面');
+  action('保存', () => {
+    const a = h('a', { href: blobUrl(state.files.get(path)), download: baseName(path) });
+    document.body.append(a); a.click(); a.remove();
+  }, 'ダウンロード');
+}
+function toggleFs() { document.body.classList.toggle('fs'); }
+$('#fsExit').onclick = toggleFs;
+
+let openToken = 0;
+async function openFile(path, opts = {}) {
+  const file = state.files.get(path);
+  if (!file) return;
+  const token = ++openToken;
+  cleanupViewer();
+  state.current = path;
+  document.body.classList.add('has-file');
+  setInfo(path);
+  markActive();
+  if (isNarrow()) setSide(false);
+
+  let kind = opts.as || kindOf(path);
+  if (kind === 'unknown' && await looksLikeText(file)) kind = 'text';
+  if (token !== openToken) return;
+  vbody.append(h('div', { class: 'center-msg', text: '読み込み中…' }));
+  try {
+    await (VIEWERS[kind] || VIEWERS.unknown)(path, file, () => token === openToken, opts);
+  } catch (e) {
+    console.error(e);
+    if (token !== openToken) return;
+    showMessage('⚠️', 'このファイルを表示できませんでした', e.message || String(e),
+      h('button', { class: 'btn', text: 'テキストとして表示', onclick: () => openFile(path, { as: 'text' }) }));
+  }
+}
+
+/* ---------- 各形式のビューア ---------- */
+const MD_CSS = `
+body{margin:0;background:#fff;color:#1f2328;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+.md{max-width:820px;margin:0 auto;padding:28px 22px 60px}
+h1,h2{border-bottom:1px solid #e5e7eb;padding-bottom:.3em}
+h1,h2,h3,h4{line-height:1.35;margin:1.5em 0 .6em}
+a{color:#0969da}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:#f3f4f6;padding:.15em .35em;border-radius:5px}
+pre{background:#f6f8fa;padding:14px 16px;border-radius:8px;overflow:auto;line-height:1.5}
+pre code{background:none;padding:0;font-size:13px}
+blockquote{margin:0;padding:0 1em;color:#59636e;border-left:4px solid #d1d9e0}
+table{border-collapse:collapse;display:block;overflow:auto}
+th,td{border:1px solid #d1d9e0;padding:6px 12px}
+tr:nth-child(2n){background:#f6f8fa}
+img{max-width:100%}
+hr{border:0;border-top:1px solid #e5e7eb;margin:2em 0}
+input[type=checkbox]{margin-right:.4em}
+@media (prefers-color-scheme:dark){
+  body{background:#1c1c1e;color:#e6e6e6} a{color:#6aa0ff} code{background:#2c2c2f}
+  pre{background:#232325} blockquote{color:#a0a0a8;border-color:#444} th,td{border-color:#444}
+  tr:nth-child(2n){background:#232325} h1,h2,hr{border-color:#3a3a3d}
+}`;
+
+function makeFrame(onLoad) {
+  const iframe = h('iframe', {
+    class: 'frame',
+    sandbox: 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
+    allow: 'fullscreen; autoplay; clipboard-write',
+  });
+  if (onLoad) iframe.addEventListener('load', () => onLoad(iframe));
+  vbody.textContent = '';
+  vbody.classList.add('noscroll');
+  vbody.append(iframe);
+  return iframe;
+}
+
+// HTMLの中でリンクをたどったとき、表示中のファイル名を追従させる
+function followFrame(iframe) {
+  let href;
+  try { href = iframe.contentWindow.location.href; } catch (_) { return; }
+  // PDF・画像などへのリンクは、iframeの中ではなくこのビューアで開く
+  try {
+    iframe.contentDocument.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.defaultPrevented) return;
+      const p = pathFromVfsUrl(a.href);
+      if (p && state.files.has(p) && kindOf(p) !== 'html') { e.preventDefault(); openFile(p); }
+    });
+  } catch (_) {}
+  const p = pathFromVfsUrl(href);
+  if (!p || !state.files.has(p) || p === state.current) return;
+  const k = kindOf(p);
+  if (k === 'html') { state.current = p; setInfo(p); markActive(); }
+  else openFile(p); // HTMLからPDFや画像へのリンクはこのビューアで開く
+}
+
+const VIEWERS = {
+  async html(path, file, alive) {
+    const ok = await ensureVfs();
+    if (!alive()) return;
+    action('←', () => { try { $('iframe', vbody).contentWindow.history.back(); } catch (_) {} }, 'ページ内で戻る');
+    action('↻', () => { try { $('iframe', vbody).contentWindow.location.reload(); } catch (_) {} }, '再読み込み');
+    commonActions(path, { asText: false });
+    action('ソース', () => openFile(path, { as: 'text' }), 'ソースを表示');
+    const iframe = makeFrame(followFrame);
+    if (ok) iframe.src = vfsUrl(path);
+    else {
+      iframe.srcdoc = await readText(file);
+      toast('この環境では同じフォルダのCSSや画像は読み込めません', 4000);
+    }
+  },
+
+  async md(path, file, alive) {
+    await Promise.all([loadLib('marked'), loadLib('hljs')]);
+    const text = await readText(file);
+    if (!alive()) return;
+    const body = marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, ''), { gfm: true });
+    const tmp = document.createElement('div');
+    tmp.innerHTML = body;
+    tmp.querySelectorAll('pre code').forEach(el => { try { hljs.highlightElement(el); } catch (_) {} });
+    const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="${HLJS_CSS_LIGHT}"><style>${MD_CSS}</style></head><body><article class="md">${tmp.innerHTML}</article></body></html>`;
+    commonActions(path, { asText: false });
+    action('ソース', () => openFile(path, { as: 'text' }), 'ソースを表示');
+    const iframe = makeFrame(followFrame);
+    if (await ensureVfs()) {
+      const preview = dirOf(path) + '.__preview__' + baseName(path) + '.html';
+      await putVfs(preview, doc, 'text/html; charset=utf-8');
+      if (!alive()) return;
+      iframe.src = vfsUrl(preview);
+    } else iframe.srcdoc = doc;
+  },
+
+  async text(path, file, alive, opts = {}) {
+    const LIMIT = 5 * 1048576;
+    const big = file.size > LIMIT;
+    const text = await readText(big ? file.slice(0, LIMIT) : file);
+    if (!alive()) return;
+    let lang = extOf(path);
+    const alias = { htm:'html', html:'xml', xhtml:'xml', svg:'xml', plist:'xml', vue:'xml', svelte:'xml', mjs:'javascript', cjs:'javascript',
+      jsx:'javascript', tsx:'typescript', ts:'typescript', js:'javascript', py:'python', rb:'ruby', yml:'yaml', sh:'bash', zsh:'bash',
+      md:'markdown', kt:'kotlin', rs:'rust', cs:'csharp', h:'c', hpp:'cpp', cc:'cpp', ps1:'powershell', bat:'dos', cmd:'dos',
+      dockerfile:'dockerfile', makefile:'makefile', jsonc:'json', json5:'json', ipynb:'json', conf:'ini', cfg:'ini', toml:'ini', env:'bash' };
+    lang = alias[lang] || lang;
+    const code = h('code', { text });
+    const pre = h('pre', { class: 'code wrap' }, code);
+    vbody.textContent = '';
+    if (big) vbody.append(h('div', { class: 'notice', text: `大きいファイルなので最初の ${fmtSize(LIMIT)} だけ表示しています` }));
+    vbody.append(pre);
+    const wrapBtn = action('折り返し', () => { pre.classList.toggle('wrap'); wrapBtn.classList.toggle('on'); }, '折り返し切り替え');
+    wrapBtn.classList.add('on');
+    if (opts.as === 'text' && !['text', 'unknown'].includes(kindOf(path))) action('表示に戻す', () => openFile(path), '通常表示に戻す');
+    commonActions(path, { asText: false });
+    if (text.length < 400000 && lang !== 'txt' && lang !== 'text' && lang !== 'log') {
+      try {
+        await loadLib('hljs');
+        if (!alive()) return;
+        if (hljs.getLanguage(lang)) code.innerHTML = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value;
+        code.classList.add('hljs');
+      } catch (_) {}
+    }
+  },
+
+  async json(path, file, alive) {
+    const text = await readText(file);
+    let pretty;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (_) { return VIEWERS.text(path, file, alive); }
+    await VIEWERS.text(path, new Blob([pretty]), alive, {});
+    action('元のまま', () => openFile(path, { as: 'text' }), '整形せずに表示');
+  },
+
+  async image(path, file, alive) {
+    const url = blobUrl(file, mimeOf(path));
+    const img = h('img', { src: url, alt: baseName(path) });
+    const wrap = h('div', { class: 'imgwrap' }, img);
+    img.onclick = () => wrap.classList.toggle('actual');
+    img.onload = () => setInfo(path, `${img.naturalWidth} × ${img.naturalHeight}`);
+    img.onerror = () => showMessage('🖼️', 'この画像形式はこのブラウザでは表示できません', 'HEIC/TIFFなどは古いiPadOSだと表示できないことがあります');
+    vbody.textContent = '';
+    vbody.append(wrap);
+    commonActions(path, { asText: extOf(path) === 'svg' });
+  },
+
+  async video(path, file) {
+    vbody.textContent = '';
+    const v = h('video', { src: blobUrl(file, mimeOf(path)), controls: true, playsinline: true, preload: 'metadata' });
+    v.onerror = () => showMessage('🎬', 'この動画形式はこのブラウザでは再生できません', '');
+    vbody.append(h('div', { class: 'media' }, v));
+    state.cleanup.push(() => v.pause());
+    commonActions(path, { asText: false });
+  },
+
+  async audio(path, file) {
+    vbody.textContent = '';
+    const a = h('audio', { src: blobUrl(file, mimeOf(path)), controls: true, preload: 'metadata' });
+    a.onerror = () => showMessage('🎵', 'この音声形式はこのブラウザでは再生できません', '');
+    vbody.append(h('div', { class: 'media audio' }, h('div', { class: 'big', style: 'font-size:56px', text: '🎵' }), h('div', { text: baseName(path) }), a));
+    state.cleanup.push(() => a.pause());
+    commonActions(path, { asText: false });
+  },
+
+  async pdf(path, file, alive) {
+    await loadLib('pdfjs');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
+    const task = pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    const doc = await task.promise;
+    if (!alive()) { doc.destroy(); return; }
+    state.cleanup.push(() => doc.destroy());
+    const first = await doc.getPage(1);
+    const vp1 = first.getViewport({ scale: 1 });
+    let zoom = 1;
+    const host = h('div', { class: 'pdf' });
+    vbody.textContent = '';
+    vbody.append(host);
+    const pages = [];
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const layout = () => {
+      const w = Math.min(vbody.clientWidth - 16, 1400) * zoom;
+      for (const pg of pages) {
+        const ratio = (pg.vp ? pg.vp.height / pg.vp.width : vp1.height / vp1.width);
+        pg.el.style.width = w + 'px';
+        pg.el.style.height = (w * ratio) + 'px';
+        if (pg.canvas) { pg.canvas.remove(); pg.canvas = null; }
+        pg.rendered = false;
+      }
+      pages.forEach(pg => { if (pg.visible) renderPage(pg); });
+    };
+    const renderPage = async (pg) => {
+      if (pg.rendered || pg.busy) return;
+      pg.busy = true;
+      try {
+        const page = await doc.getPage(pg.n);
+        pg.vp = page.getViewport({ scale: 1 });
+        const cssW = parseFloat(pg.el.style.width);
+        const vp = page.getViewport({ scale: (cssW / pg.vp.width) * dpr });
+        const canvas = h('canvas');
+        canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        if (pg.canvas) pg.canvas.remove();
+        pg.canvas = canvas; pg.el.prepend(canvas); pg.rendered = true;
+      } catch (_) {} finally { pg.busy = false; }
+    };
+    const io = new IntersectionObserver((ents) => {
+      for (const en of ents) {
+        const pg = pages[en.target.dataset.i];
+        pg.visible = en.isIntersecting;
+        if (en.isIntersecting) renderPage(pg);
+        else if (pg.canvas) { pg.canvas.width = 0; pg.canvas.remove(); pg.canvas = null; pg.rendered = false; } // メモリ節約
+      }
+    }, { root: vbody, rootMargin: '150% 0px' });
+    state.cleanup.push(() => io.disconnect());
+    for (let n = 1; n <= doc.numPages; n++) {
+      const el = h('div', { class: 'pg', 'data-i': n - 1 }, h('span', { class: 'no', text: `${n} / ${doc.numPages}` }));
+      host.append(el);
+      pages.push({ n, el });
+    }
+    layout();
+    pages.forEach(pg => io.observe(pg.el));
+    setInfo(path, `${doc.numPages} ページ`);
+    action('－', () => { zoom = Math.max(0.4, zoom / 1.25); layout(); }, '縮小');
+    action('＋', () => { zoom = Math.min(4, zoom * 1.25); layout(); }, '拡大');
+    commonActions(path, { asText: false });
+    let rt;
+    const onResize = () => { clearTimeout(rt); rt = setTimeout(layout, 250); };
+    window.addEventListener('resize', onResize);
+    state.cleanup.push(() => window.removeEventListener('resize', onResize));
+  },
+
+  async sheet(path, file, alive) {
+    await loadLib('xlsx');
+    const ext = extOf(path);
+    let wb;
+    if (ext === 'csv' || ext === 'tsv') wb = XLSX.read(await readText(file), { type: 'string', raw: true });
+    else wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    if (!alive()) return;
+    const MAX_ROWS = 3000;
+    const tabs = h('div', { class: 'sheet-tabs' });
+    const note = h('div', { class: 'sheet-note' });
+    const host = h('div', { class: 'sheet-host' });
+    const show = (name) => {
+      const ws = wb.Sheets[name];
+      tabs.querySelectorAll('.btn').forEach(b => b.classList.toggle('on', b.dataset.name === name));
+      if (!ws || !ws['!ref']) { host.innerHTML = ''; note.textContent = '（空のシート）'; return; }
+      const orig = ws['!ref'];
+      const r = XLSX.utils.decode_range(orig);
+      const rows = r.e.r - r.s.r + 1;
+      if (rows > MAX_ROWS) ws['!ref'] = XLSX.utils.encode_range({ s: r.s, e: { r: r.s.r + MAX_ROWS - 1, c: r.e.c } });
+      host.innerHTML = XLSX.utils.sheet_to_html(ws, { header: '', footer: '' });
+      ws['!ref'] = orig;
+      note.textContent = `${rows.toLocaleString()} 行 × ${r.e.c - r.s.c + 1} 列` + (rows > MAX_ROWS ? `（最初の ${MAX_ROWS.toLocaleString()} 行だけ表示）` : '');
+    };
+    wb.SheetNames.forEach(n => tabs.append(h('button', { class: 'btn', 'data-name': n, text: n, onclick: () => show(n) })));
+    vbody.textContent = '';
+    if (wb.SheetNames.length > 1) { vbody.append(tabs); vbody.classList.add('with-tabs'); }
+    vbody.append(note, host);
+    show(wb.SheetNames[0]);
+    commonActions(path, { asText: ext === 'csv' || ext === 'tsv' });
+  },
+
+  async docx(path, file, alive) {
+    await loadLib('jszip');
+    await loadLib('docx');
+    if (!alive()) return;
+    const host = h('div', { class: 'docx-host' });
+    vbody.textContent = '';
+    vbody.append(host);
+    await docx.renderAsync(file, host, null, { inWrapper: true, ignoreLastRenderedPageBreak: true, experimental: true, breakPages: true });
+    const fit = () => {
+      const w = host.querySelector('.docx-wrapper');
+      if (!w) return;
+      w.style.zoom = 1;
+      const pages = [...w.querySelectorAll('section')];
+      const widest = Math.max(w.scrollWidth, ...pages.map(sec => sec.offsetWidth + 40));
+      w.style.zoom = Math.min(1, vbody.clientWidth / widest);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    state.cleanup.push(() => window.removeEventListener('resize', fit));
+    commonActions(path, { asText: false });
+  },
+
+  async pptx(path, file, alive) {
+    await loadLib('jszip');
+    const zip = await JSZip.loadAsync(file);
+    if (!alive()) return;
+    const slides = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+      .sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+    const parser = new DOMParser();
+    const host = h('div', { class: 'pptx' });
+    for (const [i, name] of slides.entries()) {
+      const xml = parser.parseFromString(await zip.file(name).async('string'), 'application/xml');
+      const card = h('div', { class: 'slide' }, h('h3', { text: `スライド ${i + 1}` }));
+      for (const p of xml.getElementsByTagName('a:p')) {
+        const t = [...p.getElementsByTagName('a:t')].map(x => x.textContent).join('');
+        if (t.trim()) card.append(h('p', { text: t }));
+      }
+      const relName = name.replace('slides/', 'slides/_rels/') + '.rels';
+      const relFile = zip.file(relName);
+      if (relFile) {
+        const rels = parser.parseFromString(await relFile.async('string'), 'application/xml');
+        const imgs = h('div', { class: 'imgs' });
+        for (const rel of rels.getElementsByTagName('Relationship')) {
+          const target = rel.getAttribute('Target') || '';
+          if (!/\/image$/.test(rel.getAttribute('Type') || '') || !/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(target)) continue;
+          const media = zip.file('ppt/' + target.replace(/^\.\.\//, ''));
+          if (media) imgs.append(h('img', { src: blobUrl(await media.async('blob'), MIME[extOf(target)] || 'image/png'), loading: 'lazy' }));
+        }
+        if (imgs.childNodes.length) card.append(imgs);
+      }
+      host.append(card);
+    }
+    vbody.textContent = '';
+    vbody.append(h('div', { class: 'notice', text: 'PowerPointは簡易表示です（文字と画像だけを抜き出しています）' }), host);
+    setInfo(path, `${slides.length} スライド`);
+    commonActions(path, { asText: false });
+  },
+
+  async epub(path, file, alive) {
+    await loadLib('jszip');
+    await loadLib('epub');
+    if (!alive()) return;
+    const host = h('div', { class: 'epub-host' });
+    vbody.textContent = '';
+    vbody.classList.add('noscroll');
+    vbody.append(host);
+    const book = ePub(await file.arrayBuffer());
+    const rendition = book.renderTo(host, { width: '100%', height: '100%', spread: 'none', flow: 'paginated' });
+    state.cleanup.push(() => { try { book.destroy(); } catch (_) {} });
+    await rendition.display();
+    action('‹', () => rendition.prev(), '前のページ');
+    action('›', () => rendition.next(), '次のページ');
+    const onKey = (e) => { if (e.key === 'ArrowLeft') rendition.prev(); if (e.key === 'ArrowRight') rendition.next(); };
+    document.addEventListener('keydown', onKey);
+    rendition.on('keyup', onKey);
+    state.cleanup.push(() => document.removeEventListener('keydown', onKey));
+    try {
+      const nav = await book.loaded.navigation;
+      if (nav.toc && nav.toc.length) {
+        const sel = h('select', { class: 'btn', onchange: (e) => rendition.display(e.target.value) },
+          h('option', { value: '', text: '目次' }));
+        const addItems = (items, depth) => items.forEach(it => {
+          sel.append(h('option', { value: it.href, text: '　'.repeat(depth) + it.label.trim() }));
+          if (it.subitems && it.subitems.length) addItems(it.subitems, depth + 1);
+        });
+        addItems(nav.toc, 0);
+        $('#vactions').prepend(sel);
+      }
+    } catch (_) {}
+    action('⛶', toggleFs, '全画面');
+  },
+
+  async zip(path, file) {
+    const added = await expandZip(path, file);
+    state.files.delete(path);
+    renderTree();
+    toast(`${added.length} 件を展開しました`);
+    afterAdd(added);
+  },
+
+  async font(path, file) {
+    const name = 'pv' + Date.now();
+    const face = new FontFace(name, await file.arrayBuffer());
+    await face.load();
+    document.fonts.add(face);
+    state.cleanup.push(() => document.fonts.delete(face));
+    const sample = ['あいうえお かきくけこ 漢字かな交じり文', 'The quick brown fox jumps over the lazy dog', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789'];
+    const host = h('div', { class: 'font-prev', style: `font-family:"${name}"` });
+    for (const size of [48, 32, 22, 16]) for (const s of sample.slice(0, size >= 32 ? 2 : 3)) {
+      host.append(h('div', { style: `font-size:${size}px` }, h('small', { text: size + 'px' }), s));
+    }
+    vbody.textContent = '';
+    vbody.append(host);
+    commonActions(path, { asText: false });
+  },
+
+  async legacy(path) {
+    showMessage('📄', 'この形式（古いWord/PowerPoint、Pages/Keynote）は表示できません',
+      'Word・PowerPointで .docx / .pptx に保存し直すと表示できます。');
+    commonActions(path);
+  },
+
+  async unknown(path, file) {
+    const u8 = new Uint8Array(await file.slice(0, 2048).arrayBuffer());
+    let dump = '';
+    for (let i = 0; i < u8.length; i += 16) {
+      const row = [...u8.slice(i, i + 16)];
+      dump += i.toString(16).padStart(8, '0') + '  ' + row.map(b => b.toString(16).padStart(2, '0')).join(' ').padEnd(48) +
+        '  ' + row.map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : '.').join('') + '\n';
+    }
+    vbody.textContent = '';
+    vbody.append(
+      h('div', { class: 'center-msg', style: 'padding-bottom:10px' },
+        h('div', { class: 'big', text: '📦' }),
+        h('div', { style: 'font-weight:600;color:var(--text)', text: 'この形式には専用の表示がありません' }),
+        h('div', { text: '中身の先頭部分（16進数）を表示しています。' }),
+        h('button', { class: 'btn', text: 'テキストとして表示', onclick: () => openFile(path, { as: 'text' }) })),
+      h('pre', { class: 'code', text: dump }));
+    commonActions(path, { asText: false });
+  },
+};
+
+/* ---------- ようこそ画面 ---------- */
+function showWelcome() {
+  document.body.classList.remove('has-file');
+  $('#title').textContent = 'なんでもビューア';
+  document.title = 'なんでもビューア';
+  const folderOk = 'webkitdirectory' in document.createElement('input');
+  vbody.textContent = '';
+  vbody.append(h('div', { class: 'welcome' },
+    h('h1', { text: 'なんでもビューア' }),
+    h('p', { text: 'iPadで開けないファイルを、このページの中で表示します。ファイルはこの端末の中だけで読み込まれ、どこにもアップロードされません。' }),
+    h('div', { class: 'drop' },
+      h('div', { text: 'ファイルかフォルダを選んでね' }),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn primary', text: '📄 ファイルを開く', onclick: () => $('#pickFiles').click() }),
+        folderOk ? h('button', { class: 'btn', text: '📁 フォルダを開く', onclick: () => $('#pickFolder').click() }) : null)),
+    h('div', { class: 'hint', html:
+      '<b>HTMLを画像やCSSごと表示したいとき</b><br>フォルダごと開いてね。フォルダが選べない場合（iPadOS 18.3以前）は、「ファイル」アプリでフォルダを長押し →「圧縮」でZIPにして、「ファイルを開く」からZIPを選べばOK。' }),
+    h('div', { class: 'chips' }, ['HTML', 'Markdown', 'テキスト・コード', 'JSON', 'CSV', 'Excel', 'Word', 'PowerPoint（簡易）', 'PDF', 'EPUB', 'ZIP', '画像', '動画・音声', 'フォント']
+      .map(t => h('span', { class: 'chip', text: t })))));
+}
+
+/* ---------- キーボード ---------- */
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (e.key === 'Escape' && document.body.classList.contains('fs')) toggleFs();
+  const k = state.current && kindOf(state.current);
+  if (k === 'image' || k === 'video' || k === 'audio') {
+    if (e.key === 'ArrowLeft') stepFile(-1);
+    if (e.key === 'ArrowRight') stepFile(1);
+  }
+});
+
+/* ---------- 起動 ---------- */
+if (!isNarrow()) setSide(false);
+renderTree();
+showWelcome();
+</script>
+</body>
+</html>
